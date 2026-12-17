@@ -28,6 +28,21 @@ export const languageFlags = {
   de: '🇩🇪',
 };
 
+Object.assign(languageFlags, {
+  en: '\u{1F1EC}\u{1F1E7}',
+  zh: '\u{1F1E8}\u{1F1F3}',
+  hi: '\u{1F1EE}\u{1F1F3}',
+  'es-ES': '\u{1F1EA}\u{1F1F8}',
+  'es-MX': '\u{1F1F2}\u{1F1FD}',
+  ar: '\u{1F1F8}\u{1F1E6}',
+  fr: '\u{1F1EB}\u{1F1F7}',
+  bn: '\u{1F1E7}\u{1F1E9}',
+  'pt-BR': '\u{1F1E7}\u{1F1F7}',
+  ru: '\u{1F1F7}\u{1F1FA}',
+  id: '\u{1F1EE}\u{1F1E9}',
+  de: '\u{1F1E9}\u{1F1EA}',
+});
+
 export const languageOptions = Object.keys(languageNames);
 
 export const additionalStories = {

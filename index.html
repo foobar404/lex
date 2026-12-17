@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -22,10 +22,10 @@
         <nav class="topbar__navigation" aria-label="Main navigation">
           <div class="tabs" role="tablist" aria-label="Sections">
             <button class="tab-button" id="readTab" type="button" role="tab" aria-selected="true" aria-controls="readView" data-tab="read">Read</button>
+            <button class="tab-button" id="chatTab" type="button" role="tab" aria-selected="false" aria-controls="chatView" data-tab="chat" tabindex="-1">Chat</button>
             <button class="tab-button" id="wordsTab" type="button" role="tab" aria-selected="false" aria-controls="wordsView" data-tab="words" tabindex="-1">Words</button>
             <button class="tab-button" id="listenTab" type="button" role="tab" aria-selected="false" aria-controls="listenView" data-tab="listen" tabindex="-1">Listen</button>
             <button class="tab-button" id="speakTab" type="button" role="tab" aria-selected="false" aria-controls="speakView" data-tab="speak" tabindex="-1">Speak</button>
-            <button class="tab-button" id="chatTab" type="button" role="tab" aria-selected="false" aria-controls="chatView" data-tab="chat" tabindex="-1">Chat</button>
             <button class="tab-button" id="testTab" type="button" role="tab" aria-selected="false" aria-controls="testView" data-tab="test" tabindex="-1">Test</button>
             <button class="tab-button" id="studyTab" type="button" role="tab" aria-selected="false" aria-controls="studyView" data-tab="study" tabindex="-1">Study</button>
           </div>
@@ -33,26 +33,26 @@
         <div class="topbar__actions">
           <div class="language-pair" role="group" aria-label="Choose source and target languages">
             <div class="language-picker">
-              <div class="select-wrap">
-                <span class="language-flag" id="sourceLanguageFlag" aria-hidden="true">🇬🇧</span>
-                <select id="sourceLanguageSelect" aria-label="Choose your source language"></select>
-                <span class="select-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" focusable="false">
-                    <path d="m4 6 4 4 4-4" />
-                  </svg>
-                </span>
-              </div>
+              <div class="select-wrap language-select-wrap">
+  <button class="language-trigger" id="sourceLanguageTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+    <span class="language-flag" id="sourceLanguageFlag" aria-hidden="true"></span>
+    <span class="language-trigger__label" id="sourceLanguageLabel"></span>
+    <svg class="language-trigger__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+  </button>
+  <select class="language-native-select" id="sourceLanguageSelect" aria-label="Choose your source language" tabindex="-1" aria-hidden="true"></select>
+  <div class="language-menu" id="sourceLanguageMenu" role="listbox" aria-label="Choose your source language" hidden></div>
+</div>
             </div>
             <div class="language-picker">
-              <div class="select-wrap">
-                <span class="language-flag" id="languageFlag" aria-hidden="true">🇪🇸</span>
-                <select id="languageSelect" aria-label="Choose your target language"></select>
-                <span class="select-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" focusable="false">
-                    <path d="m4 6 4 4 4-4" />
-                  </svg>
-                </span>
-              </div>
+              <div class="select-wrap language-select-wrap">
+  <button class="language-trigger" id="languageTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+    <span class="language-flag" id="languageFlag" aria-hidden="true"></span>
+    <span class="language-trigger__label" id="languageLabel"></span>
+    <svg class="language-trigger__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+  </button>
+  <select class="language-native-select" id="languageSelect" aria-label="Choose your learning language" tabindex="-1" aria-hidden="true"></select>
+  <div class="language-menu" id="languageMenu" role="listbox" aria-label="Choose your learning language" hidden></div>
+</div>
             </div>
           </div>
           <button class="icon-button theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode">
@@ -79,8 +79,9 @@
           <section class="reading-generator" aria-label="Create reading material">
             <div class="reading-generator__types" role="group" aria-label="Reading material type">
               <button class="reading-type-button" type="button" data-reading-type="books" aria-pressed="true">Books</button>
+              <button class="reading-type-button" type="button" data-reading-type="magazine" aria-pressed="false">Magazine</button>
               <button class="reading-type-button" type="button" data-reading-type="news" aria-pressed="false">News</button>
-              <button class="reading-type-button" type="button" data-reading-type="social" aria-pressed="false">Social posts</button>
+              <button class="reading-type-button" type="button" data-reading-type="social" aria-pressed="false">X</button>
             </div>
             <label class="reading-generator__field" id="bookPromptField" for="bookPrompt">
               <span>What should the story be about? (optional)</span>
@@ -95,66 +96,18 @@
                 <span>Country</span>
                 <select id="newsCountry" name="newsCountry"></select>
               </label>
-              <label class="reading-generator__field" id="socialPlatformField" for="socialPlatform" hidden>
-                <span>Social media</span>
-                <select id="socialPlatform" name="socialPlatform"></select>
-              </label>
-              <label class="reading-generator__field" id="socialContentTypeField" for="socialContentType" hidden>
-                <span>Content type</span>
-                <select id="socialContentType" name="socialContentType"></select>
-              </label>
             </div>
-            <button class="button button--primary reading-generator__create" id="createReading" type="button">Fetch reading</button>
-            <p class="reading-generator__notice" id="readingSearchNotice" hidden>Live searches use your OpenRouter key and may add about $0.005 per search, plus model usage.</p>
             <p class="reading-generator__feedback" id="readingGeneratorFeedback" role="status" aria-live="polite" hidden></p>
           </section>
-          <section class="reading-card" aria-labelledby="storyTitle">
-          <div class="reading-card__top">
-            <div class="lesson-label"><span class="lesson-label__icon" aria-hidden="true">◉</span><span id="storyTypeLabel">TODAY’S STORY</span></div>
-            <span class="level-pill" id="storyLevel">A2 · BEGINNER</span>
-          </div>
-          <div class="story-heading">
-            <div>
-              <h2 id="storyTitle"></h2>
-              <p id="storySubtitle"></p>
-            </div>
-            <span class="reading-time" id="readingTime">◷ 3 min</span>
-          </div>
-          <div class="story-divider"></div>
-          <article class="story-copy" id="storyCopy" aria-label="Reading passage"></article>
-          <div class="reading-sources" id="readingSources" aria-label="Sources" hidden>
-            <p>Sources</p>
-            <ul id="readingSourceList"></ul>
-          </div>
-          <section class="word-card" id="wordCard" aria-label="Quick translation" aria-live="polite" hidden>
-            <div class="word-card__main">
-              <div>
-                <p class="eyebrow">QUICK TRANSLATION</p>
-                <h3 id="selectedWord"></h3>
-                <p class="word-card__translation" id="wordTranslation"></p>
-                <p class="word-card__definition" id="wordDefinitionRow" hidden>
-                  <span class="word-card__definition-label">Definition:</span>
-                  <span id="wordDefinition"></span>
-                </p>
-              </div>
-              <button class="icon-button icon-button--close" id="closeWordCard" type="button" aria-label="Close translation">×</button>
-            </div>
-            <div class="word-card__footer">
-              <div class="status-actions" role="group" aria-label="Set word status">
-                <button class="status-button" data-status="learning" type="button">Learning</button>
-                <button class="status-button" data-status="known" type="button">Known</button>
-                <button class="status-button" data-status="unknown" type="button">Unknown</button>
-              </div>
-            </div>
-          </section>
-
-        </section>
+          <div class="reading-feed" id="readingFeed" aria-label="Reading resources"></div>
+          <div class="reading-sentinel" id="readingSentinel" aria-hidden="true"></div>
+          <p class="reading-stream-status" id="readingStreamStatus" role="status" aria-live="polite" hidden></p>
 
         </section>
 
         <section class="tab-panel" id="listenView" role="tabpanel" aria-labelledby="listenTab" hidden>
           <div class="placeholder-card">
-            <span class="placeholder-card__icon" aria-hidden="true">♫</span>
+            <span class="placeholder-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></span>
             <p class="eyebrow">LISTEN</p>
             <h1>Listening practice is on the way.</h1>
             <p>Audio practice for your selected language will be available here.</p>
@@ -164,7 +117,7 @@
 
         <section class="tab-panel" id="speakView" role="tabpanel" aria-labelledby="speakTab" hidden>
           <div class="placeholder-card">
-            <span class="placeholder-card__icon" aria-hidden="true">Aa</span>
+            <span class="placeholder-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg></span>
             <p class="eyebrow">SPEAK</p>
             <h1>Speaking practice is on the way.</h1>
             <p>Pronunciation practice for your selected language will be available here.</p>
@@ -173,20 +126,25 @@
         </section>
 
         <section class="tab-panel" id="chatView" role="tabpanel" aria-labelledby="chatTab" hidden>
-          <div class="tab-page-heading">
-            <p class="eyebrow">LANGUAGE PRACTICE</p>
-            <h1>Chat with Lex</h1>
-            <p>Ask questions and practice at your own pace.</p>
-          </div>
           <section class="chat-panel" aria-label="Conversation with Lex">
+            <header class="chat-header">
+              <div class="chat-header__identity">
+                <span class="chat-avatar" aria-hidden="true">L</span>
+                <div><h1>Lex</h1><p>Language practice · <span id="chatLanguage"></span></p></div>
+              </div>
+            </header>
             <div class="chat-thread" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions">
-              <p class="chat-empty">Your conversation will appear here. Ask Lex anything about language learning.</p>
             </div>
             <p class="chat-feedback" id="chatFeedback" role="status" aria-live="polite"></p>
             <form class="chat-form" id="chatForm">
-              <label class="field-label" for="chatInput">Message</label>
-              <textarea id="chatInput" name="message" rows="3" maxlength="2000" placeholder="Ask a question or practice a phrase…" required></textarea>
-              <button class="button button--primary" id="chatSubmit" type="submit">Send</button>
+              <label class="sr-only" for="chatInput">Message</label>
+              <textarea id="chatInput" name="message" rows="2" maxlength="2000" placeholder="Write a message…" required></textarea>
+              <div class="chat-form__footer">
+                <span>Enter to send · Shift+Enter for a new line</span>
+                <button class="chat-send-button" id="chatSubmit" type="submit" aria-label="Send message">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+                </button>
+              </div>
             </form>
           </section>
         </section>
@@ -205,24 +163,53 @@
         </section>
 
         <section class="tab-panel" id="testView" role="tabpanel" aria-labelledby="testTab" hidden>
-          <div class="placeholder-card">
-            <span class="placeholder-card__icon" aria-hidden="true">✳</span>
-            <p class="eyebrow">TEST YOURSELF</p>
-            <h1>Quick tests are on the way.</h1>
-            <p>For now, tap words in Read to save them and track your progress.</p>
-            <button class="button button--primary" type="button" data-switch-tab="read">Back to reading <span aria-hidden="true">→</span></button>
-          </div>
+          <section class="placement-card" id="placementQuiz" aria-live="polite">
+            <div class="placement-progress" id="placementProgress"></div>
+            <h2 id="placementQuestion"></h2>
+            <div class="placement-choices" id="placementChoices"></div>
+            <div class="placement-actions">
+              <button class="button" id="placementBack" type="button" hidden>Back</button>
+              <button class="button button--primary" id="placementNext" type="button" disabled>Next</button>
+            </div>
+          </section>
+          <section class="placement-card placement-result" id="placementResult" hidden aria-live="polite"></section>
         </section>
 
         <section class="tab-panel" id="studyView" role="tabpanel" aria-labelledby="studyTab" hidden>
           <div class="placeholder-card">
-            <span class="placeholder-card__icon" aria-hidden="true">✦</span>
+            <span class="placeholder-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg></span>
             <p class="eyebrow">YOUR STUDY SPACE</p>
-            <h1>Study tools are on the way.</h1>
-            <p>Your saved vocabulary will be ready for focused practice here.</p>
-            <button class="button button--primary" type="button" data-switch-tab="read">Back to reading <span aria-hidden="true">→</span></button>
+            <div class="study-stats" aria-label="Study progress">
+              <div><span id="studyStatWords">0</span><small>Words studied</small></div>
+              <div><span id="studyStatCorrect">0</span><small>Correct</small></div>
+              <div><span id="studyStatWrong">0</span><small>Wrong</small></div>
+            </div>
+            <div class="study-quiz" id="studyQuiz" aria-live="polite"></div>
+            <p class="study-feedback" id="studyFeedback" role="status" aria-live="polite"></p>
+            <button class="button button--primary" id="studyNext" type="button" hidden>Next question</button>
           </div>
         </section>
+        <section class="word-card" id="wordCard" aria-label="Quick translation" aria-live="polite" hidden>
+            <div class="word-card__main">
+              <div>
+                <p class="eyebrow">QUICK TRANSLATION</p>
+                <h3 id="selectedWord"></h3>
+                <p class="word-card__translation" id="wordTranslation"></p>
+                <p class="word-card__definition" id="wordDefinitionRow" hidden>
+                  <span class="word-card__definition-label">Definition:</span>
+                  <span id="wordDefinition"></span>
+                </p>
+              </div>
+              <button class="icon-button icon-button--close" id="closeWordCard" type="button" aria-label="Close translation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            </div>
+            <div class="word-card__footer">
+              <div class="status-actions" role="group" aria-label="Set word status">
+                <button class="status-button" data-status="learning" type="button">Learning</button>
+                <button class="status-button" data-status="known" type="button">Known</button>
+                <button class="status-button" data-status="unknown" type="button">Unknown</button>
+              </div>
+            </div>
+          </section>
       </main>
     </div>
 
@@ -232,7 +219,7 @@
           <div>
             <p class="eyebrow">SETTINGS</p>
           </div>
-          <button class="icon-button icon-button--close" id="closeSettings" type="button" aria-label="Close settings">×</button>
+          <button class="icon-button icon-button--close" id="closeSettings" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         </div>
         <label class="field-label" for="settingsSourceLanguageSelect">Source language</label>
         <select id="settingsSourceLanguageSelect" name="sourceLanguage" required></select>
@@ -240,12 +227,12 @@
         <select id="settingsTargetLanguageSelect" name="targetLanguage" required></select>
         <label class="field-label" for="proficiencySelect">Language proficiency (CEFR)</label>
         <select id="proficiencySelect" name="proficiencyLevel" required>
-          <option value="A1">A1 · Beginner</option>
-          <option value="A2" selected>A2 · Elementary</option>
-          <option value="B1">B1 · Intermediate</option>
-          <option value="B2">B2 · Upper-intermediate</option>
-          <option value="C1">C1 · Advanced</option>
-          <option value="C2">C2 · Proficient</option>
+          <option value="A1">A1 Beginner</option>
+          <option value="A2" selected>A2 Elementary</option>
+          <option value="B1">B1 Intermediate</option>
+          <option value="B2">B2 Upper-intermediate</option>
+          <option value="C1">C1 Advanced</option>
+          <option value="C2">C2 Proficient</option>
         </select>
         <label class="field-label" for="apiKey">OpenRouter API key</label>
         <input id="apiKey" name="apiKey" type="password" placeholder="sk-or-…" autocomplete="off" />
