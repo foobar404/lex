@@ -76,29 +76,50 @@
       <main class="layout">
         <p class="storage-warning" id="storageWarning" role="status" hidden></p>
         <section class="tab-panel" id="readView" role="tabpanel" aria-labelledby="readTab">
-          <section class="reading-generator" aria-label="Create reading material">
-            <div class="reading-generator__types" role="group" aria-label="Reading material type">
-              <button class="reading-type-button" type="button" data-reading-type="books" aria-pressed="true">Books</button>
-              <button class="reading-type-button" type="button" data-reading-type="magazine" aria-pressed="false">Magazine</button>
-              <button class="reading-type-button" type="button" data-reading-type="news" aria-pressed="false">News</button>
-              <button class="reading-type-button" type="button" data-reading-type="social" aria-pressed="false">X</button>
+          <form id="readingPreferences" class="reading-generator" aria-label="Personalize your reading">
+            <div class="reading-intro">
+              <label for="readingPrompt">What would you like to read?</label>
+              <button class="button button--primary" id="generateReading" type="submit">Generate feed</button>
             </div>
-            <label class="reading-generator__field" id="bookPromptField" for="bookPrompt">
-              <span>What should the story be about? (optional)</span>
-              <textarea id="bookPrompt" maxlength="300" rows="2" placeholder="Describe a character, place, or idea"></textarea>
-            </label>
-            <div class="reading-generator__controls">
-              <label class="reading-generator__field" id="readingCategoryField" for="readingCategory">
-                <span id="readingCategoryLabel">Genre</span>
-                <select id="readingCategory" name="readingCategory"></select>
+            <div class="reading-lengths" role="group" aria-label="Reading length">
+              <label><input type="radio" name="length" value="post"><span>Mini<small>20–50 words</small></span></label>
+              <label><input type="radio" name="length" value="short" checked><span>Standard<small>120–200 words</small></span></label>
+              <label><input type="radio" name="length" value="long"><span>Extended<small>450–700 words</small></span></label>
+              <label><input type="radio" name="length" value="novel"><span>Epic<small>800–1200 words</small></span></label>
+            </div>
+            <textarea id="readingPrompt" name="prompt" rows="2" placeholder="A mystery on the last train to Mexico City, told by the conductor…"></textarea>
+            <div class="reading-topics" role="group" aria-label="Quick topics" id="quickTopics"></div>
+            <details class="reading-advanced">
+              <summary>Advanced</summary>
+              <div class="reading-generator__controls">
+                <label class="reading-generator__field">Reading level<select name="level"></select></label>
+                <label class="reading-generator__field">Tone<select name="tone"></select></label>
+                <label class="reading-generator__field">Register<select name="register"></select></label>
+                <label class="reading-generator__field">Dialect<select name="dialect"></select></label>
+                <label class="reading-generator__field">Grammar focus<select name="grammar"></select></label>
+              </div>
+            </details>
+            <details id="customPanel">
+              <summary>Paste your own text</summary>
+              <label class="reading-generator__field">Paste text in your learning language
+                <textarea id="customText" rows="5" placeholder="Paste a passage here…"></textarea>
               </label>
-              <label class="reading-generator__field" id="newsCountryField" for="newsCountry" hidden>
-                <span>Country</span>
-                <select id="newsCountry" name="newsCountry"></select>
-              </label>
+              <p class="reader-note">Saved in this browser. Translation sends the passage to OpenRouter.</p>
+              <button id="customRead" class="reading-type-button" type="button">Read original</button>
+              <button id="customTranslate" class="reading-type-button" type="button">Read &amp; translate</button>
+            </details>
+            <div class="reading-preferences__footer">
+              <button id="openLibrary" class="reading-type-button" type="button">Reading library</button>
             </div>
             <p class="reading-generator__feedback" id="readingGeneratorFeedback" role="status" aria-live="polite" hidden></p>
-          </section>
+          </form>
+          <dialog class="settings-dialog" id="libraryDialog">
+            <div class="dialog-heading"><h2>Reading library</h2><button class="reading-type-button" id="closeLibrary">Close</button></div>
+            <select id="libraryFilter" aria-label="Filter library">
+              <option value="all">History</option><option value="saved">Bookmarks</option><option value="unfinished">Unfinished</option>
+            </select>
+            <div id="libraryList"></div>
+          </dialog>
           <div class="reading-feed" id="readingFeed" aria-label="Reading resources"></div>
           <div class="reading-sentinel" id="readingSentinel" aria-hidden="true"></div>
           <p class="reading-stream-status" id="readingStreamStatus" role="status" aria-live="polite" hidden></p>
@@ -126,26 +147,44 @@
         </section>
 
         <section class="tab-panel" id="chatView" role="tabpanel" aria-labelledby="chatTab" hidden>
-          <section class="chat-panel" aria-label="Conversation with Lex">
+          <section class="chat-panel" id="chatPanel" aria-label="Conversation with Lex">
             <header class="chat-header">
               <div class="chat-header__identity">
-                <span class="chat-avatar" aria-hidden="true">L</span>
-                <div><h1>Lex</h1><p>Language practice · <span id="chatLanguage"></span></p></div>
+                <span class="chat-avatar" id="chatAvatar" aria-hidden="true">L</span>
+                <div><h1 id="chatHeaderName">Lex</h1></div>
               </div>
+              <button class="chat-people-button" id="openPeople" type="button" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg> People
+              </button>
             </header>
+            <dialog class="people-dialog" id="peopleDialog" aria-labelledby="peopleTitle">
+              <div class="dialog-heading">
+                <div><p class="eyebrow">CHAT PERSONA</p><h2 id="peopleTitle">Choose a person</h2></div>
+                <button class="icon-button icon-button--close" id="closePeople" type="button" aria-label="Close People"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+              </div>
+              <p class="people-dialog__intro" id="peopleLanguage"></p>
+              <div class="people-grid" id="peopleSuggestions" role="group" aria-label="Suggested people"></div>
+              <label class="reading-generator__field" for="customPersona">Custom person
+                <input class="people-person-input" id="customPersona" type="text" maxlength="80" placeholder="Enter a person’s name">
+              </label>
+              <div class="people-dialog__actions">
+                <button class="button button--primary" id="useCustomPersona" type="button">Use custom persona</button>
+              </div>
+              <p class="people-dialog__note" id="peopleFeedback" role="status" aria-live="polite">Personas guide Lex’s conversational traits. Lex will not claim to be the person.</p>
+            </dialog>
             <div class="chat-thread" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions">
             </div>
             <p class="chat-feedback" id="chatFeedback" role="status" aria-live="polite"></p>
             <form class="chat-form" id="chatForm">
               <label class="sr-only" for="chatInput">Message</label>
-              <textarea id="chatInput" name="message" rows="2" maxlength="2000" placeholder="Write a message…" required></textarea>
               <div class="chat-form__footer">
-                <span>Enter to send · Shift+Enter for a new line</span>
+                <textarea id="chatInput" name="message" rows="2" maxlength="2000" placeholder="Write a message…" required></textarea>
                 <button class="chat-send-button" id="chatSubmit" type="submit" aria-label="Send message">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
                 </button>
               </div>
             </form>
+            <label class="chat-correction-toggle"><input id="chatCorrectionsEnabled" type="checkbox" checked><span>Corrections</span></label>
           </section>
         </section>
 
@@ -193,12 +232,19 @@
             <div class="word-card__main">
               <div>
                 <p class="eyebrow">QUICK TRANSLATION</p>
-                <h3 id="selectedWord"></h3>
+                <div class="pronounce"><h3 id="selectedWord"></h3>
+                  <button id="listen" class="reader-icon" aria-label="Play pronunciation" title="Play pronunciation with OpenRouter">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+                  </button>
+                </div>
+                <small id="voiceStatus" role="status"></small>
                 <p class="word-card__translation" id="wordTranslation"></p>
+                <p class="word-card__definition" id="wordPartOfSpeechRow" hidden><span class="word-card__definition-label">Part of speech:</span> <span id="wordPartOfSpeech"></span></p>
                 <p class="word-card__definition" id="wordDefinitionRow" hidden>
                   <span class="word-card__definition-label">Definition:</span>
                   <span id="wordDefinition"></span>
                 </p>
+                <p class="word-card__definition" id="grammarRow" hidden><span class="word-card__definition-label">Grammar</span> <span id="grammar"></span></p>
               </div>
               <button class="icon-button icon-button--close" id="closeWordCard" type="button" aria-label="Close translation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
             </div>
@@ -245,6 +291,16 @@
           <option value="meta/muse-ember">Muse Ember</option>
           <option value="anthropic/claude-haiku-5.5">Claude Haiku 5.5</option>
         </select>
+        <label class="settings-switch" for="webSearchEnabled">
+          <span class="settings-switch__copy">
+            <span class="settings-switch__title">Web search</span>
+            <span class="settings-switch__description">Use current web results for news and time-sensitive questions. Search may add a small per-request cost.</span>
+          </span>
+          <span class="settings-switch__control">
+            <input id="webSearchEnabled" name="webSearchEnabled" type="checkbox" role="switch" checked />
+            <span class="settings-switch__track" aria-hidden="true"><span></span></span>
+          </span>
+        </label>
         <p class="settings-feedback" id="settingsFeedback" aria-live="polite"></p>
         <button class="button button--primary button--full" type="submit">Save settings</button>
       </form>
