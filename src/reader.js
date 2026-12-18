@@ -45,12 +45,10 @@ export function setupReader({ app, renderStory, selectWord, closeWordPopover, as
   }
 
   function showLibrary() {
-    const filter = $('libraryFilter').value;
     const list = $('libraryList');
     list.replaceChildren();
     for (const entry of entries) {
-      if (entry.language !== app.language || (filter === 'saved' && !entry.saved)
-        || (filter === 'unfinished' && entry.finished)) continue;
+      if (entry.language !== app.language || !entry.saved) continue;
       const row = document.createElement('div');
       const open = button(entry.story.title, 'library-title');
       const detail = document.createElement('small');
@@ -80,7 +78,7 @@ export function setupReader({ app, renderStory, selectWord, closeWordPopover, as
       row.append(open, remove);
       list.append(row);
     }
-    if (!list.children.length) list.textContent = 'No matching readings in ' + languageNames[app.language] + '.';
+    if (!list.children.length) list.textContent = 'No bookmarks in ' + languageNames[app.language] + ' yet.';
   }
 
   $('openLibrary').onclick = () => {
@@ -88,7 +86,6 @@ export function setupReader({ app, renderStory, selectWord, closeWordPopover, as
     $('libraryDialog').showModal();
   };
   $('closeLibrary').onclick = () => $('libraryDialog').close();
-  $('libraryFilter').onchange = showLibrary;
 
   // Only advance through long passages as rows pass the reading line.
   let scrolling;
@@ -143,28 +140,6 @@ export function setupReader({ app, renderStory, selectWord, closeWordPopover, as
       output.dataset.state = 'error';
     }
   }
-
-  function importText(translateNow) {
-    const text = $('customText').value.trim();
-    if (!text) { $('customText').focus(); return; }
-    const paragraphs = text.split(/\r?\n/).filter(line => line.trim());
-    const story = {
-      title: paragraphs[0].slice(0, 60) + (paragraphs[0].length > 60 ? '…' : ''),
-      subtitle: languageNames[app.language], paragraphs, level: 'Custom',
-      readingTime: Math.max(1, Math.ceil(text.split(/\s+/).length / 180)) + ' min',
-    };
-    const card = [...feed.children].find(item => item.entry.label === 'PASTED TEXT'
-      && item.entry.story.paragraphs.join('\n') === paragraphs.join('\n'))
-      || renderStory(story, 'PASTED TEXT');
-    feed.prepend(card);
-    save(card.entry);
-    const output = card.querySelector('.translate-all').nextElementSibling;
-    if (!translateNow) output.hidden = true;
-    else if (output.hidden || output.dataset.state === 'error') card.querySelector('.translate-all').click();
-    card.scrollIntoView();
-  }
-  $('customRead').onclick = () => importText(false);
-  $('customTranslate').onclick = () => importText(true);
 
   let singleClick;
   let selectionTimer;

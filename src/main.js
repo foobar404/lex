@@ -2,6 +2,8 @@ import { additionalStories, languageNames, languageOptions } from './languages.j
 import { countReadingWords, createReadingMaterial, extendReadingMaterial, setupPreferences } from './reading-materials.js';
 import { setupReader } from './reader.js';
 import { setupPronunciation } from './pronunciation.js';
+import { setupListening } from './listening.js';
+import { setupSpeaking } from './speaking.js';
 
 const stories = {
   'es-ES': {
@@ -334,6 +336,7 @@ const app = {
   selectedWordElement: null,
   selectedSentence: '',
   apiKey: loadApiKey(),
+  pronunciationVoice: loadPronunciationVoice(),
   webSearchEnabled: loadWebSearchEnabled(),
   model: loadModel(),
   chats: loadChatHistory(),
@@ -345,7 +348,8 @@ const app = {
   quickTranslations: loadQuickTranslations(),
   studyStats: loadStudyStats(),
 };
-const initialChat = app.chats.find((chat) => chat.id === loadActiveChatId());
+const initialChatId = loadActiveChatId();
+const initialChat = app.chats.find(chat => chat.id === initialChatId && (!chat.language || chat.language === app.language));
 app.chatPersona = initialChat?.persona || loadChatPersona(app.language);
 if (initialChat) {
   app.activeChatId = initialChat.id;
@@ -446,6 +450,16 @@ function loadProgress() {
   }
 }
 
+function loadPronunciationVoice() {
+  try {
+    const voice = localStorage.getItem('lex-pronunciation-voice');
+    if (['eve', 'ara', 'rex', 'sal', 'leo'].includes(voice)) return voice;
+  } catch (error) {
+    console.error('Could not load the Quick Translation voice.', error);
+  }
+  return 'eve';
+}
+
 function loadApiKey() {
   try {
     return localStorage.getItem(API_KEY_STORAGE_KEY) || '';
@@ -533,6 +547,7 @@ function loadChatHistory() {
         id: chat.id,
         title: typeof chat.title === 'string' ? chat.title : 'Saved chat',
         updatedAt: Number(chat.updatedAt) || Date.now(),
+        language: chat.language,
         persona: normalizeChatPersona(chat.persona),
         messages: chat.messages
           .filter((message) => message && ['user', 'assistant'].includes(message.role) && typeof message.content === 'string')
@@ -638,6 +653,7 @@ function saveCurrentChat() {
     id: app.activeChatId,
     title: normalizedTitle.length > 48 ? `${normalizedTitle.slice(0, 47).trimEnd()}…` : normalizedTitle || 'New chat',
     updatedAt: Date.now(),
+    language: app.language,
     persona: app.chatPersona || null,
     messages: app.chatMessages.map(({ role, content, sources }) => ({
       role, content,
@@ -773,8 +789,8 @@ function getLanguageProgress() {
   return app.progress[app.language];
 }
 
-function getWordStatus(word) {
-  return getLanguageProgress()[word.toLocaleLowerCase(app.language)] || '';
+function getWordStatus(word, language = app.language) {
+  return app.progress[language]?.[word.toLocaleLowerCase(language)] || '';
 }
 
 function setWordStatus(word, status) {
@@ -825,12 +841,21 @@ function renderWords() {
   filteredWords.forEach(([word, status]) => {
     const item = document.createElement('article');
     item.className = 'word-item';
+    item.dataset.status = status;
 
-    const copy = document.createElement('div');
+    const copy = document.createElement('button');
+    copy.type = 'button';
     copy.className = 'word-item__copy';
-    const title = document.createElement('h2');
+    copy.setAttribute('aria-controls', 'wordCard');
+    const expanded = app.selectedWord === word && elements.wordCard.classList.contains('word-card--expanded');
+    copy.setAttribute('aria-expanded', String(expanded));
+    if (expanded) app.selectedWordElement = copy;
+    copy.addEventListener('click', () => selectWord(word, copy));
+    const title = document.createElement('span');
+    title.className = 'word-item__title';
     title.textContent = word;
-    const translation = document.createElement('p');
+    const translation = document.createElement('span');
+    translation.className = 'word-item__translation';
     translation.textContent = getSavedWordTranslation(word)
       || (app.sourceLanguage === 'en' ? stories[app.language].translations?.[word] : '')
       || 'Translation not saved yet';
@@ -859,7 +884,23 @@ function renderWords() {
     statusSelect.value = status;
     statusSelect.addEventListener('change', () => setWordStatus(word, statusSelect.value));
 
-    item.append(copy, statusSelect);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'word-item__remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Remove ${word}`);
+    remove.addEventListener('click', () => {
+      delete getLanguageProgress()[word];
+      saveProgress();
+      if (app.selectedWord === word) closeWordPopover();
+      else renderWordStatuses();
+      renderWords();
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'word-item__actions';
+    actions.append(statusSelect, remove);
+    item.append(copy, actions);
     elements.wordsList.append(item);
   });
 }
@@ -1066,11 +1107,13 @@ function renderWordStatuses() {
       ? `${Math.round(known * 100 / words.size)}% familiar`
       : 'No words to score';
   }
-  document.querySelectorAll('.reading-word').forEach((button) => {
-    const status = getWordStatus(button.dataset.word.toLocaleLowerCase(app.language));
-    button.dataset.status = status;
-    button.classList.toggle('is-active', button.dataset.word.toLocaleLowerCase(app.language) === app.selectedWord);
-    button.setAttribute('aria-pressed', String(button.dataset.word.toLocaleLowerCase(app.language) === app.selectedWord));
+  document.querySelectorAll('.reading-word, .listen-word').forEach((button) => {
+    const language = button.dataset.language || app.language;
+    const word = button.dataset.word.toLocaleLowerCase(language);
+    button.dataset.status = getWordStatus(word, language);
+    const selected = language === app.language && word === app.selectedWord;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
   });
 
   if (!app.selectedWord) return;
@@ -1176,7 +1219,6 @@ let activePreferences = preferences.restore();
 let recentTitles = [];
 let pendingReading;
 let generateAfterSetup = false;
-elements.settingsDialog.addEventListener('close', () => { generateAfterSetup = false; });
 
 function cancelReading() {
   pendingReading?.abort();
@@ -1198,7 +1240,7 @@ preferences.form.addEventListener('submit', event => {
 });
 
 preferences.form.addEventListener('change', event => {
-  if (event.target.name !== 'length') return;
+  if (!event.target.name) return;
   activePreferences = preferences.read();
   if (pendingReading) cancelReading();
   requestAnimationFrame(continueReadingIfNearEnd);
@@ -1339,14 +1381,22 @@ function selectWord(word, anchor = app.selectedWordElement, sentence = '') {
   elements.wordTranslation.textContent = 'Translating…';
   elements.wordDefinition.textContent = 'Generating definition…';
   elements.wordDefinitionRow.hidden = false;
+  const expanded = app.activeTab === 'words';
+  elements.wordCard.classList.toggle('word-card--expanded', expanded);
   elements.wordCard.hidden = false;
   refreshWordsView();
   renderWordStatuses();
   positionWordCard();
+  if (expanded) document.querySelector('#closeWordCard').focus({ preventScroll: true });
   void translateSelectedWord();
 }
 
 function positionWordCard() {
+  if (elements.wordCard.classList.contains('word-card--expanded')) {
+    elements.wordCard.style.removeProperty('left');
+    elements.wordCard.style.removeProperty('top');
+    return;
+  }
   const anchor = app.selectedWordElement;
   if (!anchor || elements.wordCard.hidden || !anchor.isConnected) return;
 
@@ -1375,9 +1425,11 @@ function closeWordPopover(restoreFocus = false) {
   app.selectedWordElement = null;
   app.selectedSentence = '';
   elements.wordCard.hidden = true;
+  elements.wordCard.classList.remove('word-card--expanded');
   elements.wordCard.style.removeProperty('left');
   elements.wordCard.style.removeProperty('top');
   renderWordStatuses();
+  anchor?.classList.contains('word-item__copy') && anchor.setAttribute('aria-expanded', 'false');
   if (restoreFocus && anchor?.isConnected) anchor.focus({ preventScroll: true });
 }
 
@@ -1573,14 +1625,15 @@ function renderPeopleSuggestions() {
 
 function renderChatMessages() {
   elements.chatMessages.replaceChildren();
+  const chats = app.chats.filter(chat => !chat.language || chat.language === app.language);
   if (!app.chatMessages.length) {
     const emptyState = document.createElement('div');
     emptyState.className = 'chat-empty-state';
-    if (app.chats.length) {
+    if (chats.length) {
       const history = document.createElement('section');
       history.className = 'chat-history-list';
       const list = document.createElement('ul');
-      app.chats.forEach((chat) => {
+      chats.forEach((chat) => {
         const row = document.createElement('li');
         const open = document.createElement('button');
         open.type = 'button';
@@ -1662,6 +1715,7 @@ function renderChatMessages() {
   elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
 }
 
+let chatRequest;
 async function sendChatMessage(event) {
   event.preventDefault();
   const content = elements.chatInput.value.trim();
@@ -1682,6 +1736,7 @@ async function sendChatMessage(event) {
   elements.chatSubmit.disabled = true;
   elements.chatFeedback.textContent = (app.chatPersona?.name || 'Lex') + ' is thinking…';
 
+  const request = chatRequest = new AbortController();
   try {
     const language = stories[app.language].language;
     const identityInstruction = app.chatPersona
@@ -1695,11 +1750,12 @@ async function sendChatMessage(event) {
       : ' Do not point out or explain grammar or spelling mistakes unless the learner asks.';
     const systemPrompt = `${identityInstruction} The learner is practicing ${language}, and their other language is ${languageNames[app.sourceLanguage]}. Have a natural, everyday conversation in ${language}. Always reply in ${language}, even if the learner writes in another language, unless they explicitly ask you to switch languages or translate something. Follow what the learner says, responding to their meaning, tone, and interests. Use common, natural expressions and vocabulary appropriate to a CEFR ${app.proficiency} learner, without making the conversation feel simplified or scripted. ${searchInstruction} Do not include URLs or source lists in the reply text; source links are shown separately.${correctionInstruction} Keep replies concise and conversational, and ask a natural follow-up only when it fits.`;
     let sources = [];
-    const answer = await askOpenRouter(systemPrompt, '', app.chatMessages, undefined, {
+    const answer = await askOpenRouter(systemPrompt, '', app.chatMessages, request.signal, {
       webSearch: app.webSearchEnabled,
       reasoning: { effort: 'low' },
       onSources: found => { sources = found; },
     });
+    if (request.signal.aborted) return;
     app.chatMessages.push({
       role: 'assistant',
       content: removeChatUrls(answer),
@@ -1709,14 +1765,14 @@ async function sendChatMessage(event) {
     renderChatMessages();
     elements.chatFeedback.textContent = '';
   } catch (error) {
-    elements.chatFeedback.textContent = error.message;
+    if (!request.signal.aborted) elements.chatFeedback.textContent = error.message;
   } finally {
     app.chatBusy = false;
     updatePeopleIndicator();
     elements.chatInput.disabled = false;
     elements.chatSubmit.disabled = false;
     renderChatMessages();
-    elements.chatInput.focus();
+    if (!request.signal.aborted && app.activeTab === 'chat') elements.chatInput.focus();
   }
 }
 
@@ -1855,6 +1911,7 @@ function getSentenceForWord(word) {
 }
 
 function openSettings() {
+  document.querySelector('#quickTranslationVoice').value = app.pronunciationVoice;
   elements.apiKey.value = app.apiKey;
   elements.apiKey.placeholder = app.apiKey ? 'Key saved in this browser' : 'sk-or-…';
   elements.webSearchEnabled.checked = app.webSearchEnabled;
@@ -2014,36 +2071,40 @@ for (const select of [elements.sourceLanguageSelect, elements.settingsSourceLang
     } else if (app.activeTab === 'words') {
       renderWords();
     }
-    if (app.activeTab === 'study') {
-      studyQuiz.word = '';
-      void startStudyQuestion();
-    }
+    studyQuiz.word = '';
+    studyQuiz.requestId++;
+    if (app.activeTab === 'study') void startStudyQuestion();
   });
 }
 
 for (const select of [elements.languageSelect, elements.settingsTargetLanguageSelect]) {
   select.addEventListener('change', (event) => {
+    if (app.language === event.target.value) return;
+    chatRequest?.abort();
     app.language = event.target.value;
-    app.chatPersona = loadChatPersona(app.language);
     updateLanguagePair();
     saveLanguagePair();
-    saveCurrentChat();
+    showChatHistory();
+    elements.chatInput.value = '';
+    refreshListeningLanguage();
+    refreshSpeakingLanguage();
     cancelReading();
     clearFeed();
     activePreferences = preferences.restore();
     requestAnimationFrame(continueReadingIfNearEnd);
-    if (app.activeTab === 'study') {
-      studyQuiz.word = '';
-      void startStudyQuestion();
-    }
+    if (app.activeTab === 'words') renderWords();
+    placement.index = 0;
+    placement.answers.fill(null);
+    if (app.activeTab === 'test') renderPlacementQuestion();
+    studyQuiz.word = '';
+    studyQuiz.requestId++;
+    if (app.activeTab === 'study') void startStudyQuestion();
   });
 }
 
-
-
 function switchTab(tab) {
   if (!APP_TABS.includes(tab)) tab = 'read';
-  if (!['read', 'chat'].includes(tab) && !elements.wordCard.hidden) closeWordPopover();
+  if (!elements.wordCard.hidden && (elements.wordCard.classList.contains('word-card--expanded') || !['read', 'chat', 'listen'].includes(tab))) closeWordPopover();
   app.activeTab = tab;
   try { localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab); }
   catch (error) { console.error('Could not save the active tab.', error); }
@@ -2107,7 +2168,11 @@ function showPlacementResult() {
   (gaps.length ? gaps : [{ name: 'Keep building confidence across all skills', score: levelIndex }]).forEach((gap) => { const item = document.createElement('li'); item.textContent = gap.name; list.append(item); });
   result.append(list);
   const actions = document.createElement('div'); actions.className = 'placement-actions';
-  const assign = document.createElement('button'); assign.type = 'button'; assign.className = 'button button--primary'; assign.textContent = 'Assign level in settings'; assign.addEventListener('click', () => { openSettings(); elements.proficiencySelect.value = level; }); actions.append(assign);
+  const assign = document.createElement('button'); assign.type = 'button'; assign.className = 'button button--primary'; assign.textContent = 'Assign level in settings'; assign.addEventListener('click', () => {
+    openSettings();
+    elements.proficiencySelect.value = level;
+    saveSettingsChanges();
+  }); actions.append(assign);
   const restart = document.createElement('button'); restart.type = 'button'; restart.className = 'button'; restart.textContent = 'Take it again'; restart.addEventListener('click', () => { placement.answers.fill(null); placement.index = 0; renderPlacementQuestion(); }); actions.append(restart);
   result.append(actions);
   document.querySelector('#placementQuiz').hidden = true;
@@ -2158,7 +2223,7 @@ document.querySelector('#closeWordCard').addEventListener('click', () => {
 
 document.addEventListener('pointerdown', (event) => {
   if (elements.wordCard.hidden || elements.wordCard.contains(event.target)) return;
-  if (event.target instanceof Element && event.target.closest('.reading-word')) return;
+  if (event.target instanceof Element && event.target.closest('.reading-word, .listen-word, .word-item__copy')) return;
   closeWordPopover();
 });
 
@@ -2220,9 +2285,15 @@ elements.settingsDialog.addEventListener('click', (event) => {
   if (event.target === elements.settingsDialog) elements.settingsDialog.close();
 });
 
-elements.settingsForm.addEventListener('submit', (event) => {
-  event.preventDefault();
+let readingSettingsChanged = false;
+
+function saveSettingsChanges() {
   const key = elements.apiKey.value.trim();
+  const voice = document.querySelector('#quickTranslationVoice').value;
+  const readingChanged = key !== app.apiKey || elements.modelInput.value !== app.model
+    || elements.proficiencySelect.value !== app.proficiency
+    || elements.webSearchEnabled.checked !== app.webSearchEnabled;
+  if (!readingChanged && voice === app.pronunciationVoice) return;
   app.model = elements.modelInput.value.trim();
   if (!app.model) {
     elements.settingsFeedback.textContent = 'Enter a model name to continue.';
@@ -2278,13 +2349,36 @@ elements.settingsForm.addEventListener('submit', (event) => {
   elements.settingsFeedback.textContent = '';
   elements.apiKey.placeholder = app.apiKey ? 'Key saved in this browser' : 'sk-or-…';
   elements.apiKey.value = app.apiKey;
-  elements.settingsDialog.close();
-  if (app.selectedWord && app.apiKey) void translateSelectedWord();
-  cancelReading();
+  app.pronunciationVoice = voice;
+  try {
+    localStorage.setItem('lex-pronunciation-voice', app.pronunciationVoice);
+  } catch (error) {
+    console.error('Could not save the Quick Translation voice.', error);
+  }
+  if (readingChanged) {
+    readingSettingsChanged = true;
+    cancelReading();
+  }
   preferences.form.elements.namedItem('level').options[0].textContent = 'Auto · ' + app.proficiency;
-  if (generateAfterSetup && app.apiKey) void createReading(true);
-  else continueReadingIfNearEnd();
+}
+
+elements.settingsForm.addEventListener('change', saveSettingsChanges);
+elements.settingsForm.addEventListener('submit', event => {
+  event.preventDefault();
+  saveSettingsChanges();
 });
+elements.settingsDialog.addEventListener('close', () => {
+  saveSettingsChanges();
+  const shouldGenerate = generateAfterSetup && app.apiKey;
+  generateAfterSetup = false;
+  if (readingSettingsChanged && app.selectedWord && app.apiKey) void translateSelectedWord();
+  if (shouldGenerate) void createReading(true);
+  else if (readingSettingsChanged) continueReadingIfNearEnd();
+  readingSettingsChanged = false;
+});
+
+const refreshListeningLanguage = setupListening(app, askOpenRouter, selectWord, getWordStatus);
+const refreshSpeakingLanguage = setupSpeaking(app, askOpenRouter, selectWord, getWordStatus);
 
 setupLanguageMenu(elements.sourceLanguageTrigger, elements.sourceLanguageMenu, elements.sourceLanguageSelect);
 setupLanguageMenu(elements.languageTrigger, elements.languageMenu, elements.languageSelect);

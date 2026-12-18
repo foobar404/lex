@@ -20,7 +20,8 @@ export function setupPronunciation(app) {
       return;
     }
     const input = document.getElementById('selectedWord').textContent;
-    const key = JSON.stringify([app.language, input]);
+    const voice = app.pronunciationVoice;
+    const key = JSON.stringify([app.language, voice, input]);
     request = new AbortController();
     const { signal } = request;
     listen.disabled = true;
@@ -31,7 +32,7 @@ export function setupPronunciation(app) {
           method: 'POST', signal,
           headers: { Authorization: 'Bearer ' + app.apiKey, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: 'x-ai/grok-voice-tts-1.0', input, voice: 'eve',
+            model: 'x-ai/grok-voice-tts-1.0', input, voice,
             response_format: 'mp3',
             provider: { only: ['xai'] },
           }),

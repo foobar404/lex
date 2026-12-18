@@ -16,9 +16,6 @@
   <body>
     <div id="app">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Lex home">
-          <img class="brand__mark" src="./logo.png" alt="" />
-        </a>
         <nav class="topbar__navigation" aria-label="Main navigation">
           <div class="tabs" role="tablist" aria-label="Sections">
             <button class="tab-button" id="readTab" type="button" role="tab" aria-selected="true" aria-controls="readView" data-tab="read">Read</button>
@@ -43,6 +40,7 @@
   <div class="language-menu" id="sourceLanguageMenu" role="listbox" aria-label="Choose your source language" hidden></div>
 </div>
             </div>
+            <svg class="language-pair__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
             <div class="language-picker">
               <div class="select-wrap language-select-wrap">
   <button class="language-trigger" id="languageTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
@@ -79,18 +77,20 @@
           <form id="readingPreferences" class="reading-generator" aria-label="Personalize your reading">
             <div class="reading-intro">
               <label for="readingPrompt">What would you like to read?</label>
-              <button class="button button--primary" id="generateReading" type="submit">Generate feed</button>
+              <button id="openLibrary" class="reading-type-button" type="button">Library</button>
             </div>
             <div class="reading-lengths" role="group" aria-label="Reading length">
-              <label><input type="radio" name="length" value="post"><span>Mini<small>20–50 words</small></span></label>
-              <label><input type="radio" name="length" value="short" checked><span>Standard<small>120–200 words</small></span></label>
-              <label><input type="radio" name="length" value="long"><span>Extended<small>450–700 words</small></span></label>
-              <label><input type="radio" name="length" value="novel"><span>Epic<small>800–1200 words</small></span></label>
+              <label><input type="radio" name="length" value="post"><span>Mini</span></label>
+              <label><input type="radio" name="length" value="short" checked><span>Standard</span></label>
+              <label><input type="radio" name="length" value="long"><span>Extended</span></label>
+              <label><input type="radio" name="length" value="novel"><span>Epic</span></label>
             </div>
             <textarea id="readingPrompt" name="prompt" rows="2" placeholder="A mystery on the last train to Mexico City, told by the conductor…"></textarea>
-            <div class="reading-topics" role="group" aria-label="Quick topics" id="quickTopics"></div>
             <details class="reading-advanced">
-              <summary>Advanced</summary>
+              <summary>
+                Advanced
+                <svg class="reading-advanced__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </summary>
               <div class="reading-generator__controls">
                 <label class="reading-generator__field">Reading level<select name="level"></select></label>
                 <label class="reading-generator__field">Tone<select name="tone"></select></label>
@@ -99,25 +99,10 @@
                 <label class="reading-generator__field">Grammar focus<select name="grammar"></select></label>
               </div>
             </details>
-            <details id="customPanel">
-              <summary>Paste your own text</summary>
-              <label class="reading-generator__field">Paste text in your learning language
-                <textarea id="customText" rows="5" placeholder="Paste a passage here…"></textarea>
-              </label>
-              <p class="reader-note">Saved in this browser. Translation sends the passage to OpenRouter.</p>
-              <button id="customRead" class="reading-type-button" type="button">Read original</button>
-              <button id="customTranslate" class="reading-type-button" type="button">Read &amp; translate</button>
-            </details>
-            <div class="reading-preferences__footer">
-              <button id="openLibrary" class="reading-type-button" type="button">Reading library</button>
-            </div>
             <p class="reading-generator__feedback" id="readingGeneratorFeedback" role="status" aria-live="polite" hidden></p>
           </form>
           <dialog class="settings-dialog" id="libraryDialog">
-            <div class="dialog-heading"><h2>Reading library</h2><button class="reading-type-button" id="closeLibrary">Close</button></div>
-            <select id="libraryFilter" aria-label="Filter library">
-              <option value="all">History</option><option value="saved">Bookmarks</option><option value="unfinished">Unfinished</option>
-            </select>
+            <div class="dialog-heading"><h2>Library</h2><button class="reading-type-button" id="closeLibrary">Close</button></div>
             <div id="libraryList"></div>
           </dialog>
           <div class="reading-feed" id="readingFeed" aria-label="Reading resources"></div>
@@ -127,22 +112,60 @@
         </section>
 
         <section class="tab-panel" id="listenView" role="tabpanel" aria-labelledby="listenTab" hidden>
-          <div class="placeholder-card">
-            <span class="placeholder-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></span>
-            <p class="eyebrow">LISTEN</p>
-            <h1>Listening practice is on the way.</h1>
-            <p>Audio practice for your selected language will be available here.</p>
-            <button class="button button--primary" type="button" data-switch-tab="read">Back to reading <span aria-hidden="true">→</span></button>
+          <div class="listen-layout">
+            <form id="listenForm" class="listen-card">
+              <label class="listen-field listen-duration" for="listenDuration"><span>Duration <strong id="listenDurationValue">1 min</strong></span><input id="listenDuration" type="range" min="60" max="3600" step="60" value="60"></label>
+              <label class="listen-field listen-topic" for="listenPrompt"><span>What would you like to hear?</span><input id="listenPrompt" type="text" maxlength="500" placeholder="A conversation at a café"></label>
+              <label class="listen-field" for="listenVoice"><span>Voice</span><select id="listenVoice"><option value="eve">Eve</option><option value="ara">Ara</option><option value="rex">Rex</option><option value="sal">Sal</option><option value="leo">Leo</option></select></label>
+              <button class="button button--primary" id="listenGenerate" type="submit">Start Listening</button>
+            </form>
+            <label class="listen-field" id="listenHistoryField" for="listenHistory" hidden><span>Saved listening practice</span><select id="listenHistory"><option value="">Choose a past session</option></select></label>
+            <section class="listen-card listen-player" id="listenPlayer" hidden aria-label="Listening practice player">
+              <div class="listen-transcript-head"><h3>Transcript</h3></div>
+              <p id="listenStatus" class="listen-status" role="status" aria-live="polite"></p>
+              <div id="listenTranscript" class="listen-transcript"></div>
+              <audio id="listenAudio" preload="metadata"></audio>
+              <div class="listen-playback" id="listenPlayback" hidden>
+                <canvas id="listenWaveform" width="640" height="120" aria-hidden="true"></canvas>
+                <button class="button button--primary audio-toggle" id="listenToggle" type="button" aria-label="Play">
+                  <svg class="listen-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
+                  <svg class="listen-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                </button>
+                <label for="listenSpeed">
+                  <select id="listenSpeed" aria-label="Playback speed">
+                    <option value="0.25">0.25×</option>
+                    <option value="0.5">0.5×</option>
+                    <option value="0.75">0.75×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.25">1.25×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="2">2×</option>
+                  </select>
+                </label>
+              </div>
+            </section>
           </div>
         </section>
 
         <section class="tab-panel" id="speakView" role="tabpanel" aria-labelledby="speakTab" hidden>
-          <div class="placeholder-card">
-            <span class="placeholder-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg></span>
-            <p class="eyebrow">SPEAK</p>
-            <h1>Speaking practice is on the way.</h1>
-            <p>Pronunciation practice for your selected language will be available here.</p>
-            <button class="button button--primary" type="button" data-switch-tab="read">Back to reading <span aria-hidden="true">→</span></button>
+          <div class="chat-panel speak-panel" aria-label="Speaking conversation">
+            <header class="chat-header speak-header">
+              <label for="speakVoice">Voice <select id="speakVoice"><option value="eve">Eve</option><option value="ara">Ara</option><option value="rex">Rex</option><option value="sal">Sal</option><option value="leo">Leo</option></select></label>
+              <label for="speakHistory" class="speak-history">Conversation
+                <select id="speakHistory"><option value="">New conversation</option></select>
+              </label>
+            </header>
+            <div id="speakMessages" class="chat-thread" aria-label="Speaking conversation messages" aria-live="polite"><p class="chat-empty">Start recording to practice a conversation with Lex.</p></div>
+            <div class="speak-controls">
+              <p id="speakStatus" class="chat-feedback" role="status" aria-live="polite"></p>
+              <form id="speakForm" class="speak-composer">
+                <textarea id="speakDraft" hidden aria-hidden="true"></textarea>
+                <button id="speakRecord" class="speak-mic" type="button" aria-label="Start recording" title="Start recording" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+                  <canvas id="speakWaveform" width="400" height="64" aria-hidden="true"></canvas>
+                </button>
+              </form>
+            </div>
           </div>
         </section>
 
@@ -189,9 +212,6 @@
         </section>
 
         <section class="tab-panel words-view" id="wordsView" role="tabpanel" aria-labelledby="wordsTab" hidden>
-          <div class="tab-page-heading">
-            <p class="eyebrow">YOUR VOCABULARY</p>
-          </div>
           <div class="word-filters" role="group" aria-label="Filter words by status">
             <button class="word-filter" type="button" data-word-filter="all" aria-pressed="true">All <span class="word-filter__count">0</span></button>
             <button class="word-filter" type="button" data-word-filter="learning" aria-pressed="false">Learning <span class="word-filter__count">0</span></button>
@@ -280,6 +300,14 @@
           <option value="C1">C1 Advanced</option>
           <option value="C2">C2 Proficient</option>
         </select>
+        <label class="field-label" for="quickTranslationVoice">Quick Translation voice</label>
+        <select id="quickTranslationVoice">
+          <option value="eve">Eve</option>
+          <option value="ara">Ara</option>
+          <option value="rex">Rex</option>
+          <option value="sal">Sal</option>
+          <option value="leo">Leo</option>
+        </select>
         <label class="field-label" for="apiKey">OpenRouter API key</label>
         <input id="apiKey" name="apiKey" type="password" placeholder="sk-or-…" autocomplete="off" />
         <label class="field-label" for="modelInput">Model</label>
@@ -302,7 +330,6 @@
           </span>
         </label>
         <p class="settings-feedback" id="settingsFeedback" aria-live="polite"></p>
-        <button class="button button--primary button--full" type="submit">Save settings</button>
       </form>
     </dialog>
 
